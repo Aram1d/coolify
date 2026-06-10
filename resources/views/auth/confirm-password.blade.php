@@ -44,6 +44,56 @@
                             {{ __('auth.confirm_password') }}
                         </x-forms.button>
                     </form>
+
+                    @if ($hasPasskeys ?? false)
+                        <div class="relative my-6">
+                            <div class="absolute inset-0 flex items-center">
+                                <div class="w-full border-t border-neutral-300 dark:border-coolgray-400"></div>
+                            </div>
+                            <div class="relative flex justify-center text-sm">
+                                <span class="px-2 bg-gray-50 dark:bg-base text-neutral-500 dark:text-neutral-400">or</span>
+                            </div>
+                        </div>
+
+                        <div x-data="{
+                            loading: false,
+                            error: null,
+                            supported: null,
+                            checkSupported() {
+                                if (!window.coolifyPasskeys?.getSupportError) {
+                                    this.supported = false;
+                                    this.error = 'Passkey scripts failed to load. When using a custom HTTPS domain, run npm run build in the Vite container and remove public/hot.';
+                                    return false;
+                                }
+                                const supportError = window.coolifyPasskeys.getSupportError();
+                                this.supported = supportError === null;
+                                if (supportError) {
+                                    this.error = supportError;
+                                }
+                                return this.supported;
+                            },
+                            async confirmWithPasskey() {
+                                if (!this.checkSupported()) {
+                                    return;
+                                }
+                                this.loading = true;
+                                this.error = null;
+                                try {
+                                    await window.coolifyPasskeys.confirm();
+                                } catch (error) {
+                                    this.error = error?.message ?? 'Passkey confirmation failed. Please try again.';
+                                } finally {
+                                    this.loading = false;
+                                }
+                            },
+                        }" class="flex flex-col gap-2">
+                            <x-forms.button class="w-full justify-center" type="button" x-on:click="confirmWithPasskey()"
+                                x-bind:disabled="loading">
+                                <span x-text="loading ? 'Confirming...' : 'Confirm with passkey'"></span>
+                            </x-forms.button>
+                            <p x-show="error" x-text="error" class="text-sm text-error"></p>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
